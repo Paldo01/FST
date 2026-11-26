@@ -77,7 +77,7 @@ class BerandaController extends Controller
 
         // Peminjaman terjadwal pada tanggal yang dipilih (jika ada) atau hari ini
         $cekTanggal = $tanggal ? Carbon::parse($tanggal) : now();
-        $adaJadwalTanggalIds = Peminjaman::whereIn('status_pengajuan', ['disetujui', 'menunggu'])
+        $adaJadwalTanggalIds = Peminjaman::whereIn('status_pengajuan', ['disetujui'])
             ->whereDate('tanggal_mulai', '<=', $cekTanggal)
             ->whereDate('tanggal_selesai', '>=', $cekTanggal)
             ->pluck('fasilitas_id')
@@ -109,7 +109,7 @@ class BerandaController extends Controller
 
         // Peminjaman real dari database pada tanggal tersebut
         $peminjamanHariIni = Peminjaman::where('fasilitas_id', $fasilitas->id)
-            ->whereIn('status_pengajuan', ['disetujui', 'selesai', 'menunggu'])
+            ->whereIn('status_pengajuan', ['disetujui', 'selesai'])
             ->whereDate('tanggal_mulai', '<=', $selectedDate)
             ->whereDate('tanggal_selesai', '>=', $selectedDate)
             ->orderBy('tanggal_mulai', 'asc')
