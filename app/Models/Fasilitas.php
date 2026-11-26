@@ -27,6 +27,15 @@ class Fasilitas extends Model
         'galeri' => 'array',
     ];
 
+    public function getTotalUnitAttribute(): int
+    {
+        if (!empty($this->jumlah) && preg_match('/(\d+)/', (string) $this->jumlah, $matches)) {
+            return max(1, (int) $matches[1]);
+        }
+
+        return 1;
+    }
+
     public function getJumlahFormattedAttribute(): string
     {
         if (!empty($this->jumlah)) {

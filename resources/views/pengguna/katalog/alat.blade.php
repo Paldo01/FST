@@ -136,7 +136,10 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             @foreach($fasilitas as $f)
                 @php
-                    $isBorrowed = in_array($f->id, $dipinjamIds);
+                    $totalUnit = $f->total_unit;
+                    $sedangDipinjam = $dipinjamCounts[$f->id] ?? 0;
+                    $sisaTersedia = max(0, $totalUnit - $sedangDipinjam);
+                    $isBorrowed = $sisaTersedia === 0;
                     
                     // Deteksi gambar representatif
                     $imgUrl = null;
@@ -159,13 +162,22 @@
                     }
 
                     // Format jumlah
-                    $jumlahStr = $f->jumlah ?: '1 Unit';
+                    $jumlahStr = $f->jumlah_formatted;
+                    $jumlahDetail = $sedangDipinjam > 0 && $f->status === 'tersedia'
+                        ? $jumlahStr . ' (' . $sisaTersedia . ' Tersedia)'
+                        : $jumlahStr;
 
                     // Kategori
                     $kategoriStr = $f->kategori ? $f->kategori->nama_kategori : 'Peralatan';
 
                     // Kondisi
                     $kondisiStr = ucfirst(str_replace('_', ' ', $f->kondisi_awal ?: 'Baik'));
+
+                    $statusLabel = $isBorrowed
+                        ? 'Sedang Dipinjam'
+                        : ($f->status === 'tersedia'
+                            ? ($sedangDipinjam > 0 ? 'Tersedia (' . $sisaTersedia . '/' . $totalUnit . ')' : 'Tersedia')
+                            : ucfirst(str_replace('_', ' ', $f->status)));
 
                     $modalPayload = [
                         'id' => $f->id,
@@ -174,9 +186,10 @@
                         'kategori' => $kategoriStr,
                         'kondisi' => $kondisiStr,
                         'jumlah' => $jumlahStr,
+                        'jumlah_detail' => $jumlahDetail,
                         'deskripsi' => $f->deskripsi ?: 'Tidak ada deskripsi tambahan untuk alat ini.',
                         'gambar' => $imgUrl,
-                        'status' => $isBorrowed ? 'Sedang Dipinjam' : ($f->status === 'tersedia' ? 'Tersedia' : ucfirst(str_replace('_', ' ', $f->status))),
+                        'status' => $statusLabel,
                         'isBorrowed' => $isBorrowed,
                     ];
                 @endphp
@@ -200,7 +213,7 @@
                             @elseif($f->status === 'tersedia')
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/95 backdrop-blur-xs text-emerald-700 text-xs font-bold rounded-full border border-emerald-200 shadow-2xs">
                                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                    <span>Tersedia</span>
+                                    <span>{{ $sedangDipinjam > 0 ? 'Tersedia (' . $sisaTersedia . '/' . $totalUnit . ')' : 'Tersedia' }}</span>
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/95 backdrop-blur-xs text-red-700 text-xs font-bold rounded-full border border-red-200 shadow-2xs">
@@ -249,6 +262,21 @@
                                     </div>
                                     <span class="text-gray-400 mr-2 font-medium">:</span>
                                     <span class="font-bold text-gray-900">{{ $kategoriStr }}</span>
+                                </div>
+
+                                <!-- Baris 4: Jumlah -->
+                                <div class="flex items-center">
+                                    <div class="flex items-center gap-2 w-36 shrink-0 text-gray-800 font-medium">
+                                        <i data-lucide="layers" class="w-4 h-4 text-gray-700"></i>
+                                        <span>Jumlah</span>
+                                    </div>
+                                    <span class="text-gray-400 mr-2 font-medium">:</span>
+                                    <span class="font-bold text-gray-900">
+                                        {{ $jumlahStr }}
+                                        @if($sedangDipinjam > 0 && $f->status === 'tersedia')
+                                            <span class="text-[11px] font-semibold text-emerald-700">({{ $sisaTersedia }} Tersedia)</span>
+                                        @endif
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -333,6 +361,10 @@
                     <div class="flex justify-between items-center py-1 border-b border-gray-200/50">
                         <span class="text-gray-500 font-medium">Kategori Fasilitas</span>
                         <span class="font-bold text-gray-900" x-text="selectedTool?.kategori"></span>
+                    </div>
+                    <div class="flex justify-between items-center py-1 border-b border-gray-200/50">
+                        <span class="text-gray-500 font-medium">Jumlah Alat</span>
+                        <span class="font-bold text-gray-900" x-text="selectedTool?.jumlah_detail || selectedTool?.jumlah"></span>
                     </div>
                     <div class="pt-1">
                         <span class="text-gray-500 font-medium block mb-1">Deskripsi / Kelengkapan:</span>

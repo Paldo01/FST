@@ -162,6 +162,10 @@
                                                   :class="item.kondisi.toLowerCase() === 'baik' ? 'text-emerald-700' : 'text-amber-700'" 
                                                   x-text="item.kondisi"></span>
                                         </div>
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-gray-400">Jumlah:</span>
+                                            <span class="font-semibold text-gray-800" x-text="item.jumlahDetail"></span>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -369,7 +373,13 @@
         const rawAlat = [
             @foreach($fasilitas as $f)
                 @php
-                    $isBorrowed = in_array($f->id, $sedangDipinjamIds);
+                    $totalUnit = $f->total_unit;
+                    $sedangDipinjam = $sedangDipinjamCounts[$f->id] ?? 0;
+                    $sisaTersedia = max(0, $totalUnit - $sedangDipinjam);
+                    $isBorrowed = $sisaTersedia === 0;
+                    $jumlahDetail = $sedangDipinjam > 0 && $f->status === 'tersedia'
+                        ? $f->jumlah_formatted . ' (' . $sisaTersedia . ' sisa)'
+                        : $f->jumlah_formatted;
                     
                     $imgUrl = null;
                     if ($f->gambar && file_exists(public_path($f->gambar))) {
@@ -398,6 +408,7 @@
                     kode: '{{ addslashes($f->kode_fasilitas) }}',
                     kategori: '{{ addslashes($kategoriStr) }}',
                     kondisi: '{{ addslashes($kondisiStr) }}',
+                    jumlahDetail: '{{ addslashes($jumlahDetail) }}',
                     status: '{{ addslashes($f->status) }}',
                     isBorrowed: {{ $isBorrowed ? 'true' : 'false' }},
                     gambar: '{{ $imgUrl }}',

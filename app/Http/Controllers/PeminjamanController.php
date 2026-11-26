@@ -480,11 +480,17 @@ class PeminjamanController extends Controller
         $fasilitas = $fasilitasQuery->get();
 
         // Peminjaman peralatan yang sedang berjalan (status disetujui & belum dikembalikan)
-        $sedangDipinjamIds = Peminjaman::whereIn('status_pengajuan', ['disetujui'])
+        $sedangDipinjamCounts = Peminjaman::whereIn('status_pengajuan', ['disetujui'])
             ->whereDate('tanggal_mulai', '<=', now())
             ->whereDate('tanggal_selesai', '>=', now())
-            ->pluck('fasilitas_id')
+            ->selectRaw('fasilitas_id, COUNT(*) as total')
+            ->groupBy('fasilitas_id')
+            ->pluck('total', 'fasilitas_id')
             ->toArray();
+
+        $sedangDipinjamIds = $fasilitas->filter(function ($item) use ($sedangDipinjamCounts) {
+            return ($sedangDipinjamCounts[$item->id] ?? 0) >= $item->total_unit;
+        })->pluck('id')->toArray();
             
         $pengguna = \App\Models\Pengguna::whereNotNull('jenis_pengguna')
             ->where('status_akun', 'aktif')
@@ -493,7 +499,7 @@ class PeminjamanController extends Controller
 
         $selectedAlatId = $request->input('alat_id');
 
-        return view('admin.peminjaman.buat', compact('fasilitas', 'pengguna', 'sedangDipinjamIds', 'selectedAlatId'));
+        return view('admin.peminjaman.buat', compact('fasilitas', 'pengguna', 'sedangDipinjamIds', 'sedangDipinjamCounts', 'selectedAlatId'));
     }
 
     public function adminStore(Request $request)
@@ -507,14 +513,14 @@ class PeminjamanController extends Controller
 
         $fasilitas = Fasilitas::with('kategori')->findOrFail($validated['fasilitas_id']);
 
-        // Cek apakah barang sedang dipinjam (belum dikembalikan)
-        $sedangDipinjam = Peminjaman::where('fasilitas_id', $fasilitas->id)
+        // Cek apakah stok unit alat masih tersedia
+        $sedangDipinjamCount = Peminjaman::where('fasilitas_id', $fasilitas->id)
             ->whereIn('status_pengajuan', ['disetujui'])
-            ->exists();
+            ->count();
 
-        if ($sedangDipinjam) {
+        if ($sedangDipinjamCount >= $fasilitas->total_unit) {
             return back()->withErrors([
-                'fasilitas_id' => 'Alat ini sedang dipinjam oleh pengguna lain dan belum dikembalikan.',
+                'fasilitas_id' => 'Semua unit alat ini (' . $fasilitas->jumlah_formatted . ') sedang dipinjam dan belum dikembalikan.',
             ])->withInput();
         }
 

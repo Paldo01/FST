@@ -274,15 +274,22 @@ class BerandaController extends Controller
 
         // Peminjaman aktif pada tanggal yang dipilih (jika ada) atau hari ini
         $cekTanggal = $tanggal ? Carbon::parse($tanggal) : now();
-        $dipinjamIds = Peminjaman::where('status_pengajuan', 'disetujui')
+        $dipinjamCounts = Peminjaman::where('status_pengajuan', 'disetujui')
             ->whereDate('tanggal_mulai', '<=', $cekTanggal)
             ->whereDate('tanggal_selesai', '>=', $cekTanggal)
-            ->pluck('fasilitas_id')
+            ->selectRaw('fasilitas_id, COUNT(*) as total')
+            ->groupBy('fasilitas_id')
+            ->pluck('total', 'fasilitas_id')
             ->toArray();
+
+        $dipinjamIds = $fasilitas->filter(function ($item) use ($dipinjamCounts) {
+            return ($dipinjamCounts[$item->id] ?? 0) >= $item->total_unit;
+        })->pluck('id')->toArray();
 
         return view('pengguna.katalog.alat', compact(
             'fasilitas', 
-            'dipinjamIds', 
+            'dipinjamIds',
+            'dipinjamCounts',
             'kategoriList', 
             'kategoriAktif',
             'cari',
