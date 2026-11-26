@@ -15,11 +15,13 @@ use Illuminate\Support\Facades\Route;
 // Halaman Publik
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
 
-// API Publik
-Route::prefix('api/fasilitas')->name('api.fasilitas.')->group(function () {
-    Route::get('/ketersediaan', [BerandaController::class, 'ketersediaan'])->name('ketersediaan');
-    Route::get('/cari', [BerandaController::class, 'cariFasilitas'])->name('cari');
-    Route::get('/matriks-jadwal', [BerandaController::class, 'matriksJadwal'])->name('matriks_jadwal');
+// Endpoint Interaktif Fasilitas (Dilindungi throttle rate-limiting anti-DDoS / scraping)
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/fasilitas/jadwal-live', [BerandaController::class, 'matriksJadwal'])->name('fasilitas.jadwal_live');
+    Route::get('/fasilitas/live-search', [BerandaController::class, 'cariFasilitas'])->name('fasilitas.live_search');
+    // Alias kompatibilitas
+    Route::get('/api/fasilitas/matriks-jadwal', [BerandaController::class, 'matriksJadwal']);
+    Route::get('/api/fasilitas/cari', [BerandaController::class, 'cariFasilitas']);
 });
 
 // Authentication

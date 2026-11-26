@@ -27,25 +27,27 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
+        // Eager-load kategori supaya badge "Belum Dikembalikan" tidak N+1
         $peminjamanAktif = Peminjaman::where('pengguna_id', $user->id)
             ->whereIn('status_pengajuan', ['menunggu', 'disetujui'])
-            ->with('fasilitas')
+            ->with(['fasilitas.kategori'])
             ->latest()
             ->get();
 
-        $riwayatPeminjaman = Peminjaman::where('pengguna_id', $user->id)
-            ->with(['fasilitas', 'ulasan'])
-            ->latest()
-            ->paginate(10);
+        // Satu query GROUP BY untuk semua statistik sekaligus
+        $statusCounts = Peminjaman::where('pengguna_id', $user->id)
+            ->selectRaw('status_pengajuan, COUNT(*) as total')
+            ->groupBy('status_pengajuan')
+            ->pluck('total', 'status_pengajuan');
 
         $statistik = [
-            'total' => Peminjaman::where('pengguna_id', $user->id)->count(),
-            'menunggu' => Peminjaman::where('pengguna_id', $user->id)->where('status_pengajuan', 'menunggu')->count(),
-            'disetujui' => Peminjaman::where('pengguna_id', $user->id)->where('status_pengajuan', 'disetujui')->count(),
-            'selesai' => Peminjaman::where('pengguna_id', $user->id)->where('status_pengajuan', 'selesai')->count(),
+            'total'     => $statusCounts->sum(),
+            'menunggu'  => $statusCounts->get('menunggu', 0),
+            'disetujui' => $statusCounts->get('disetujui', 0),
+            'selesai'   => $statusCounts->get('selesai', 0),
         ];
 
-        return view('pengguna.dashboard', compact('peminjamanAktif', 'riwayatPeminjaman', 'statistik'));
+        return view('pengguna.dashboard', compact('peminjamanAktif', 'statistik'));
     }
 
     private function dashboardAdmin()
@@ -60,34 +62,42 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
+        // Satu query untuk semua statistik status
+        $statusCounts = Peminjaman::selectRaw('status_pengajuan, COUNT(*) as total')
+            ->groupBy('status_pengajuan')
+            ->pluck('total', 'status_pengajuan');
+
         $peminjamanBulanIni = Peminjaman::whereMonth('created_at', now()->month)
             ->whereYear('created_at', now()->year)
             ->count();
 
-        // Data untuk grafik bulanan (6 bulan terakhir sinkron dengan tanggal peminjaman)
+        // Grafik 6 bulan: satu query saja
+        $grafikRaw = Peminjaman::selectRaw('YEAR(tanggal_mulai) as tahun, MONTH(tanggal_mulai) as bulan, COUNT(*) as total')
+            ->where('tanggal_mulai', '>=', now()->subMonths(5)->startOfMonth())
+            ->groupByRaw('YEAR(tanggal_mulai), MONTH(tanggal_mulai)')
+            ->orderByRaw('tahun ASC, bulan ASC')
+            ->get()
+            ->keyBy(fn($r) => $r->tahun . '-' . $r->bulan);
+
         $grafikBulanan = [];
         for ($i = 5; $i >= 0; $i--) {
-            $dt = now()->subMonths($i);
-            $b = (int) $dt->month;
-            $y = (int) $dt->year;
-            $total = Peminjaman::whereYear('tanggal_mulai', $y)
-                ->whereMonth('tanggal_mulai', $b)
-                ->count();
+            $dt  = now()->subMonths($i);
+            $key = $dt->year . '-' . (int) $dt->month;
             $grafikBulanan[] = [
-                'bulan' => $b,
-                'tahun' => $y,
-                'total' => $total,
+                'bulan' => (int) $dt->month,
+                'tahun' => (int) $dt->year,
+                'total' => $grafikRaw->get($key)->total ?? 0,
             ];
         }
 
         $statistik = [
-            'total_fasilitas' => Fasilitas::count(),
-            'fasilitas_tersedia' => Fasilitas::where('status', 'tersedia')->count(),
+            'total_fasilitas'      => Fasilitas::count(),
+            'fasilitas_tersedia'   => Fasilitas::where('status', 'tersedia')->count(),
             'peminjaman_bulan_ini' => $peminjamanBulanIni,
-            'menunggu_verifikasi' => Peminjaman::where('status_pengajuan', 'menunggu')->count(),
-            'disetujui' => Peminjaman::where('status_pengajuan', 'disetujui')->count(),
-            'ditolak' => Peminjaman::where('status_pengajuan', 'ditolak')->count(),
-            'total_peminjaman' => Peminjaman::count(),
+            'menunggu_verifikasi'  => $statusCounts->get('menunggu', 0),
+            'disetujui'            => $statusCounts->get('disetujui', 0),
+            'ditolak'              => $statusCounts->get('ditolak', 0),
+            'total_peminjaman'     => $statusCounts->sum(),
             'pengembalian_pending' => Peminjaman::where('status_pengajuan', 'disetujui')
                 ->whereDoesntHave('pengembalian')
                 ->count(),

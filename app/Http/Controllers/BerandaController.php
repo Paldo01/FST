@@ -22,7 +22,10 @@ class BerandaController extends Controller
         $fasilitasRuangan = $semuaFasilitas->where('kategori.jenis', 'ruangan')->groupBy('kategori.nama_kategori');
         $fasilitasAlat = $semuaFasilitas->where('kategori.jenis', 'peralatan')->groupBy('kategori.nama_kategori');
 
-        return view('beranda', compact('kategoriList', 'fasilitasTersedia', 'totalFasilitas', 'totalRuangan', 'totalAlat', 'fasilitasRuangan', 'fasilitasAlat'));
+        // Data awal matriks langsung dirender server-side agar saat di-inspect di browser tidak muncul API call (instant & anti-scrape)
+        $initialMatriks = $this->getMatriksData(now()->toDateString(), 'semua', 'ruangan');
+
+        return view('beranda', compact('kategoriList', 'fasilitasTersedia', 'totalFasilitas', 'totalRuangan', 'totalAlat', 'fasilitasRuangan', 'fasilitasAlat', 'initialMatriks'));
     }
 
     public function katalogRuang(Request $request)
@@ -343,7 +346,7 @@ class BerandaController extends Controller
     }
 
     /**
-     * API: Matriks timeline jadwal ruangan (Gantt chart per jam) untuk tanggal tertentu.
+     * Endpoint internal: Matriks timeline jadwal ruangan untuk tanggal tertentu.
      */
     public function matriksJadwal(Request $request)
     {
@@ -351,8 +354,16 @@ class BerandaController extends Controller
         $kategori = $request->input('kategori');
         $jenis = $request->input('jenis', 'ruangan');
 
+        return response()->json($this->getMatriksData($tanggal, $kategori, $jenis));
+    }
+
+    /**
+     * Helper penghasil data matriks jadwal (digunakan server-side render & AJAX live update).
+     */
+    public function getMatriksData(string $tanggal, ?string $kategori = 'semua', ?string $jenis = 'ruangan'): array
+    {
         // Ambil fasilitas
-        $queryFasilitas = Fasilitas::with('kategori')
+        $queryFasilitas = Fasilitas::with('kategori:id,nama_kategori,jenis')
             ->whereHas('kategori', function($q) use ($jenis, $kategori) {
                 if ($jenis && $jenis !== 'semua') {
                     $q->where('jenis', $jenis);
@@ -393,15 +404,16 @@ class BerandaController extends Controller
         $awalHari = $tanggal . ' 00:00:00';
         $akhirHari = $tanggal . ' 23:59:59';
 
-        $semuaPeminjaman = Peminjaman::with(['pengguna', 'fasilitas'])
+        $semuaPeminjaman = Peminjaman::with(['pengguna:id,nama_lengkap,jenis_pengguna,peran', 'fasilitas:id,nama_fasilitas'])
             ->where('status_pengajuan', 'disetujui')
             ->where('tanggal_mulai', '<=', $akhirHari)
             ->where('tanggal_selesai', '>=', $awalHari)
             ->get();
 
         $ruanganTerpakaiCount = 0;
+        $isUserAuth = auth()->check();
 
-        $matriks = $fasilitas->map(function ($f) use ($semuaPeminjaman, $timelineStart, $timelineEnd, $totalMinutes, &$ruanganTerpakaiCount) {
+        $matriks = $fasilitas->map(function ($f) use ($semuaPeminjaman, $timelineStart, $timelineEnd, $totalMinutes, &$ruanganTerpakaiCount, $isUserAuth) {
             $peminjamanFasilitas = $semuaPeminjaman->where('fasilitas_id', $f->id)->sortBy('tanggal_mulai');
 
             if ($peminjamanFasilitas->isNotEmpty()) {
@@ -464,11 +476,22 @@ class BerandaController extends Controller
                     $labelWaktu = $tStart->format('H:i') . ' s/d Selesai Hari Ini';
                 }
 
+                // Privasi & Keamanan: Jangan pernah kirim nomor_identitas ke publik/inspek
+                $rawPeminjam = $p->pengguna->nama_lengkap ?? 'Pengguna FST';
+                if (!$isUserAuth) {
+                    $words = explode(' ', trim($rawPeminjam));
+                    $maskedWords = array_map(function($w) {
+                        return mb_strlen($w) > 2 ? mb_substr($w, 0, 1) . '***' : $w;
+                    }, $words);
+                    $displayPeminjam = implode(' ', $maskedWords);
+                } else {
+                    $displayPeminjam = $rawPeminjam;
+                }
+
                 $peminjamanList[] = [
                     'id' => $p->id,
-                    'peminjam' => $p->pengguna->nama_lengkap ?? 'Anonim',
+                    'peminjam' => $displayPeminjam,
                     'jenis_pengguna' => $p->pengguna ? ucfirst($p->pengguna->jenis_pengguna ?? ($p->pengguna->peran === 'pengguna' ? 'Mahasiswa' : $p->pengguna->peran)) : 'Mahasiswa',
-                    'nomor_identitas' => $p->pengguna->nomor_identitas ?? '-',
                     'tujuan' => $p->tujuan_peminjaman,
                     'status' => $p->status_pengajuan,
                     'jam_mulai' => $tStart->format('H:i'),
@@ -524,7 +547,7 @@ class BerandaController extends Controller
         Carbon::setLocale('id');
         $cDate = Carbon::parse($tanggal);
 
-        return response()->json([
+        return [
             'tanggal' => $tanggal,
             'tanggal_formatted' => $cDate->translatedFormat('l, d F Y'),
             'jenis' => $jenis,
@@ -536,26 +559,33 @@ class BerandaController extends Controller
             'kosong_hari_ini' => max(0, $fasilitas->count() - $ruanganTerpakaiCount),
             'rusak_hari_ini' => $rusakCount,
             'matriks' => $matriks,
-        ]);
+        ];
     }
 
     /**
-     * API: Pencarian fasilitas (live search).
+     * Endpoint internal: Pencarian fasilitas (live search aman & hemat payload).
      */
     public function cariFasilitas(Request $request)
     {
-        $fasilitas = Fasilitas::with('kategori')
-            ->when($request->q, function ($query) use ($request) {
-                $query->where('nama_fasilitas', 'like', "%{$request->q}%")
-                    ->orWhere('kode_fasilitas', 'like', "%{$request->q}%");
+        $q = trim((string) $request->input('q'));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        $fasilitas = Fasilitas::with('kategori:id,nama_kategori,jenis')
+            ->select('id', 'kategori_id', 'nama_fasilitas', 'kode_fasilitas', 'status')
+            ->where(function ($query) use ($q) {
+                $query->where('nama_fasilitas', 'like', "%{$q}%")
+                    ->orWhere('kode_fasilitas', 'like', "%{$q}%");
             })
             ->when($request->jenis, function ($query) use ($request) {
                 $query->whereHas('kategori', fn($q) => $q->where('jenis', $request->jenis));
             })
             ->when($request->status, fn($q) => $q->where('status', $request->status))
-            ->limit(20)
+            ->limit(10)
             ->get();
 
         return response()->json($fasilitas);
     }
+}
 }
