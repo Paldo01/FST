@@ -1,5 +1,4 @@
 @extends('layouts.guest')
-. ' - Buat Kata Sandi Baru')
 
 @section('no_nav', true)
 @section('no_footer', true)

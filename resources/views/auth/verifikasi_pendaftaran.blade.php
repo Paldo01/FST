@@ -1,5 +1,4 @@
 @extends('layouts.guest')
-. ' - Verifikasi Pendaftaran')
 
 @section('no_nav', true)
 @section('no_footer', true)

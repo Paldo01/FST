@@ -1,5 +1,4 @@
 @extends('layouts.guest')
-. ' - Lupa Kata Sandi')
 
 @section('no_nav', true)
 @section('no_footer', true)
