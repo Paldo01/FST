@@ -261,10 +261,16 @@ class BerandaController extends Controller
             'nama_desc' => $query->orderBy('nama_fasilitas', 'desc'),
             default => $query->orderByRaw("CASE 
                 WHEN id = 17 THEN 1 
-                WHEN id = 20 THEN 2 
-                WHEN id = 19 THEN 3 
-                ELSE 4 END")
-                ->latest(),
+                WHEN id = 18 THEN 2
+                WHEN id = 20 THEN 3 
+                WHEN id = 19 THEN 4 
+                WHEN id = 7 THEN 5
+                WHEN id = 23 THEN 6
+                WHEN id = 22 THEN 7
+                WHEN id = 8 THEN 8
+                WHEN id = 9 THEN 9
+                ELSE 10 END")
+                ->orderBy('id', 'asc'),
         };
 
         $fasilitas = $query->get();

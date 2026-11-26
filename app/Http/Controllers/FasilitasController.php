@@ -83,7 +83,19 @@ class FasilitasController extends Controller
             $query->where('status', $request->status);
         }
 
-        $alat = $query->orderBy('id', 'asc')->paginate(20);
+        $alat = $query->orderByRaw("CASE 
+            WHEN id = 17 THEN 1 
+            WHEN id = 18 THEN 2
+            WHEN id = 20 THEN 3 
+            WHEN id = 19 THEN 4 
+            WHEN id = 7 THEN 5
+            WHEN id = 23 THEN 6
+            WHEN id = 22 THEN 7
+            WHEN id = 8 THEN 8
+            WHEN id = 9 THEN 9
+            ELSE 10 END")
+            ->orderBy('id', 'asc')
+            ->paginate(20);
         $kategoriList = KategoriFasilitas::where('jenis', 'peralatan')->orderBy('nama_kategori')->get();
 
         $dipinjamCounts = \App\Models\Peminjaman::where('status_pengajuan', 'disetujui')
