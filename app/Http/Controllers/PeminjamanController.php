@@ -531,6 +531,15 @@ class PeminjamanController extends Controller
         
         $peminjaman = Peminjaman::create($validated);
 
+        $peminjaman->load('pengguna');
+        if ($peminjaman->pengguna) {
+            $peminjaman->pengguna->notify(new SystemNotification(
+                'Peminjaman alat tercatat',
+                'Peminjaman ' . $fasilitas->nama_fasilitas . ' (#' . $peminjaman->id . ') telah dicatat oleh Admin dan sedang aktif berjalan.',
+                route('peminjaman.status', absolute: false),
+            ));
+        }
+
         LogAktivitas::catat('ajukan_peminjaman', 'Admin menginput peminjaman untuk: ' . $fasilitas->nama_fasilitas);
 
         return redirect()->route('admin.pengembalian.index')

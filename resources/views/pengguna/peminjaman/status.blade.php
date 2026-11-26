@@ -204,7 +204,11 @@
                                     <span class="text-gray-400 font-medium">Jadwal Penggunaan:</span>
                                     <p class="font-bold text-gray-800 flex items-center gap-1.5">
                                         <i data-lucide="calendar" class="w-4 h-4 text-gray-500"></i>
-                                        <span>{{ \Carbon\Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y (H:i)') }} - {{ \Carbon\Carbon::parse($p->tanggal_selesai)->translatedFormat('d M Y (H:i)') }}</span>
+                                        @if($f && $f->kategori && $f->kategori->jenis === 'peralatan')
+                                            <span>Mulai {{ \Carbon\Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y (H:i)') }} &mdash; Hingga Dikembalikan</span>
+                                        @else
+                                            <span>{{ \Carbon\Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y (H:i)') }} - {{ \Carbon\Carbon::parse($p->tanggal_selesai)->translatedFormat('d M Y (H:i)') }}</span>
+                                        @endif
                                     </p>
                                 </div>
                                 <div class="space-y-1">

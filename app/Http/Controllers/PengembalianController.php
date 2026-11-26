@@ -59,13 +59,22 @@ class PengembalianController extends Controller
             'catatan_admin' => $validated['catatan_admin'] ?? null,
         ]);
 
-        // Update status peminjaman menjadi selesai
-        $peminjaman->update(['status_pengajuan' => 'selesai']);
-        $peminjaman->pengguna->notify(new SystemNotification(
-            'Pengembalian selesai',
-            'Pengembalian peminjaman #' . $peminjaman->id . ' telah diproses. Silakan berikan feedback fasilitas.',
-            route('ulasan.pengguna', absolute: false),
-        ));
+        // Update status peminjaman menjadi selesai (dan catat waktu selesai aktual jika sebelumnya dummy/peralatan)
+        $peminjaman->load(['pengguna', 'fasilitas.kategori']);
+        $updateData = ['status_pengajuan' => 'selesai'];
+        if (($peminjaman->fasilitas?->kategori?->jenis === 'peralatan') || ($peminjaman->tanggal_selesai && $peminjaman->tanggal_selesai->gt(now()->addYear()))) {
+            $updateData['tanggal_selesai'] = now();
+        }
+        $peminjaman->update($updateData);
+
+        if ($peminjaman->pengguna) {
+            $namaFasilitas = $peminjaman->fasilitas->nama_fasilitas ?? 'fasilitas';
+            $peminjaman->pengguna->notify(new SystemNotification(
+                'Peminjaman selesai',
+                'Peminjaman ' . $namaFasilitas . ' (#' . $peminjaman->id . ') telah selesai dan dikembalikan. Lihat riwayat atau berikan ulasan layanan.',
+                route('peminjaman.riwayat', absolute: false),
+            ));
+        }
 
         // Update kondisi fasilitas jika rusak/hilang
         if ($validated['kondisi_akhir'] !== 'baik') {

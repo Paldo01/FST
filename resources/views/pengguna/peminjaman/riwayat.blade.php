@@ -222,7 +222,12 @@
                                 <div>
                                     <span class="text-gray-400 font-medium block">Waktu Penggunaan:</span>
                                     <span class="font-bold text-gray-800">
-                                        {{ \Carbon\Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y (H:i)') }} - {{ \Carbon\Carbon::parse($p->tanggal_selesai)->translatedFormat('H:i') }}
+                                        @php
+                                            $waktuAkhir = $p->pengembalian && $p->pengembalian->tanggal_pengembalian
+                                                ? \Carbon\Carbon::parse($p->pengembalian->tanggal_pengembalian)
+                                                : \Carbon\Carbon::parse($p->tanggal_selesai);
+                                        @endphp
+                                        {{ \Carbon\Carbon::parse($p->tanggal_mulai)->translatedFormat('d M Y (H:i)') }} - {{ $waktuAkhir->translatedFormat('d M Y (H:i)') }}
                                     </span>
                                 </div>
                                 <div>
