@@ -48,6 +48,27 @@
                 @endif
             </div>
 
+            {{-- Blok Prioritas Akun (hanya untuk role pengguna) --}}
+            @if($user->peran === 'pengguna')
+                @php $rep = $user->reputasi_prioritas; @endphp
+                <div class="mt-4 pt-4 border-t border-gray-100">
+                    <p class="text-xs text-gray-500 mb-2">Kredibilitas Peminjaman</p>
+                    <div class="rounded-lg border px-3 py-2.5 flex items-start gap-2.5 {{ $rep['badge_class'] }}">
+                        <i data-lucide="{{ $rep['icon'] }}" class="w-4 h-4 mt-0.5 shrink-0"></i>
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold leading-snug">{{ $rep['label'] }}</p>
+                            <p class="text-xs leading-snug mt-0.5 opacity-80">{{ $rep['keterangan'] }}</p>
+                            @if($rep['jumlah_batal'] > 0)
+                                <p class="text-xs mt-1 font-medium">
+                                    {{ $rep['jumlah_batal'] }}x pembatalan
+                                    <span class="font-normal opacity-70">(60 hari terakhir)</span>
+                                </p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <div class="mt-6 pt-4 border-t border-gray-100 text-center flex flex-col gap-2">
                 <button type="button" @click="if(activeTab === 'sandi') { activeTab = ''; history.pushState('', document.title, window.location.pathname); } else { activeTab = 'sandi'; window.location.hash = '#ganti-sandi'; }" class="inline-flex justify-center items-center gap-2 text-sm text-marun-800 hover:text-mustard-600 font-medium transition-colors">
                     <i data-lucide="key" class="w-4 h-4"></i> <span x-text="activeTab === 'sandi' ? 'Tutup Ganti Sandi' : 'Ganti Kata Sandi'"></span>
