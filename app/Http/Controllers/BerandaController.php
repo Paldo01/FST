@@ -588,4 +588,3 @@ class BerandaController extends Controller
         return response()->json($fasilitas);
     }
 }
-}
