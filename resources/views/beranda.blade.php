@@ -34,7 +34,7 @@
             <!-- Live Search -->
             <div x-data="{ query: '', results: [], show: false, search() {
                 if (this.query.length < 2) { this.results = []; this.show = false; return; }
-                fetch('/api/fasilitas/cari?q=' + this.query)
+                fetch('/fasilitas/live-search?q=' + encodeURIComponent(this.query))
                     .then(res => res.json())
                     .then(data => { this.results = data; this.show = true; });
             }}" class="relative max-w-xl mx-auto">
