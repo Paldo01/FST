@@ -107,11 +107,19 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <x-badge :status="$p->status_pengajuan" />
-                            <a href="{{ route('peminjaman.show', $p->id) }}" class="p-1.5 text-gray-500 hover:text-[#801414] rounded-lg transition-colors" title="Lihat Detail">
-                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                            </a>
+                        <div class="flex flex-col items-end gap-1.5">
+                            <div class="flex items-center gap-2">
+                                <x-badge :status="$p->status_pengajuan" />
+                                <a href="{{ route('peminjaman.show', $p->id) }}" class="p-1.5 text-gray-500 hover:text-[#801414] rounded-lg transition-colors" title="Lihat Detail">
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </a>
+                            </div>
+                            @if($p->fasilitas->kategori && $p->fasilitas->kategori->jenis === 'peralatan' && $p->status_pengajuan === 'disetujui')
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                                    <i data-lucide="package" class="w-2.5 h-2.5"></i>
+                                    Belum Dikembalikan
+                                </span>
+                            @endif
                         </div>
                     </div>
                 @endforeach
