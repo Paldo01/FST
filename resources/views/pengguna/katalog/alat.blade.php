@@ -148,7 +148,7 @@
                     } elseif ($f->gambar && file_exists(public_path('storage/' . $f->gambar))) {
                         $imgUrl = asset('storage/' . $f->gambar);
                     } else {
-                        // Fallback cerdas berdasarkan nama alat
+                        // Fallback cerdas berdasarkan nama alat (hanya jika punya foto khusus)
                         $namaLower = strtolower($f->nama_fasilitas);
                         if (str_contains($namaLower, 'infocus') || str_contains($namaLower, 'proyektor') || str_contains($namaLower, 'lcd')) {
                             $imgUrl = asset('images/infocus.jpg');
@@ -156,8 +156,26 @@
                             $imgUrl = asset('images/sound-system.jpg');
                         } elseif (str_contains($namaLower, 'mikrofon') || str_contains($namaLower, 'mic')) {
                             $imgUrl = asset('images/mikrofon.jpg');
-                        } else {
-                            $imgUrl = asset('images/infocus.jpg');
+                        }
+
+                        // Tentukan nama ikon Lucide jika tidak ada gambar
+                        $iconName = 'wrench';
+                        if (str_contains($namaLower, 'laptop')) {
+                            $iconName = 'laptop';
+                        } elseif (str_contains($namaLower, 'kamera') || str_contains($namaLower, 'camera')) {
+                            $iconName = 'camera';
+                        } elseif (str_contains($namaLower, 'hdmi') || str_contains($namaLower, 'konverter')) {
+                            $iconName = 'cable';
+                        } elseif (str_contains($namaLower, 'rol') || str_contains($namaLower, 'kabel')) {
+                            $iconName = 'plug';
+                        } elseif (str_contains($namaLower, 'presenter') || str_contains($namaLower, 'pointer')) {
+                            $iconName = 'presentation';
+                        } elseif (str_contains($namaLower, 'infocus') || str_contains($namaLower, 'proyektor')) {
+                            $iconName = 'projector';
+                        } elseif (str_contains($namaLower, 'sound') || str_contains($namaLower, 'speaker')) {
+                            $iconName = 'speaker';
+                        } elseif (str_contains($namaLower, 'mikrofon') || str_contains($namaLower, 'mic')) {
+                            $iconName = 'mic';
                         }
                     }
 
@@ -199,9 +217,15 @@
                     
                     <!-- Container Gambar & Badge Status -->
                     <div class="h-44 sm:h-48 relative overflow-hidden bg-white sm:bg-gray-50/50 flex items-center justify-center p-3 border-b border-gray-100">
-                        <img src="{{ $imgUrl }}" 
-                             alt="{{ $f->nama_fasilitas }}" 
-                             class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+                        @if($imgUrl)
+                            <img src="{{ $imgUrl }}" 
+                                 alt="{{ $f->nama_fasilitas }}" 
+                                 class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+                        @else
+                            <div class="w-20 h-20 rounded-2xl bg-red-50/80 border border-red-100 text-[#801414] flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                                <i data-lucide="{{ $iconName ?? 'wrench' }}" class="w-10 h-10"></i>
+                            </div>
+                        @endif
 
                         <!-- Badge Status (Kanan Atas Sesuai Mockup) -->
                         <div class="absolute top-3 right-3 z-10">
@@ -338,7 +362,14 @@
             <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
                 <!-- Preview Gambar -->
                 <div class="h-44 rounded-2xl bg-gray-50 border border-gray-100 overflow-hidden flex items-center justify-center p-2 relative">
-                    <img :src="selectedTool?.gambar" :alt="selectedTool?.nama" class="w-full h-full object-contain">
+                    <template x-if="selectedTool?.gambar">
+                        <img :src="selectedTool?.gambar" :alt="selectedTool?.nama" class="w-full h-full object-contain">
+                    </template>
+                    <template x-if="!selectedTool?.gambar">
+                        <div class="w-20 h-20 rounded-2xl bg-red-50 border border-red-100 text-[#801414] flex items-center justify-center">
+                            <i data-lucide="package" class="w-10 h-10"></i>
+                        </div>
+                    </template>
                     <div class="absolute top-2.5 right-2.5">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/95 text-xs font-bold rounded-full border shadow-2xs"
                               :class="selectedTool?.status === 'Tersedia' ? 'text-emerald-700 border-emerald-200' : 'text-amber-700 border-amber-200'">
