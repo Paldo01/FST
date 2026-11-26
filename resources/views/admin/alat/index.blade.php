@@ -114,12 +114,16 @@
                                             @endphp
                                             @if(str_contains($namaLower, 'laptop'))
                                                 <i data-lucide="laptop" class="w-5 h-5 text-gray-600"></i>
+                                            @elseif(str_contains($namaLower, 'presenter') || str_contains($namaLower, 'pointer'))
+                                                <i data-lucide="presentation" class="w-5 h-5 text-gray-600"></i>
                                             @elseif(str_contains($namaLower, 'mic') || str_contains($namaLower, 'mikrofon'))
                                                 <i data-lucide="mic" class="w-5 h-5 text-gray-600"></i>
                                             @elseif(str_contains($namaLower, 'sound') || str_contains($namaLower, 'speaker'))
                                                 <i data-lucide="speaker" class="w-5 h-5 text-gray-600"></i>
                                             @elseif(str_contains($namaLower, 'kamera') || str_contains($namaLower, 'camera'))
                                                 <i data-lucide="camera" class="w-5 h-5 text-gray-600"></i>
+                                            @elseif(str_contains($namaLower, 'rol') || str_contains($namaLower, 'terminal'))
+                                                <i data-lucide="plug" class="w-5 h-5 text-gray-600"></i>
                                             @elseif(str_contains($namaLower, 'hdmi') || str_contains($namaLower, 'kabel') || str_contains($namaLower, 'konverter'))
                                                 <i data-lucide="cable" class="w-5 h-5 text-gray-600"></i>
                                             @elseif(str_contains($namaLower, 'proyektor') || str_contains($namaLower, 'infocus'))

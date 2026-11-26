@@ -39,9 +39,11 @@ class Fasilitas extends Model
     public function getJumlahFormattedAttribute(): string
     {
         if (!empty($this->jumlah)) {
-            return str_contains(strtolower($this->jumlah), 'unit') 
-                ? $this->jumlah 
-                : $this->jumlah . ' Unit';
+            $trimmed = trim((string) $this->jumlah);
+            if (preg_match('/(unit|set|buah|paket|pcs|rol)/i', $trimmed)) {
+                return $trimmed;
+            }
+            return $trimmed . ' Unit';
         }
 
         return '1 Unit';
