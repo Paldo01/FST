@@ -1,5 +1,4 @@
 @extends('layouts.guest')
-. ' - Daftar Akun')
 
 @section('no_nav', true)
 @section('no_footer', true)
