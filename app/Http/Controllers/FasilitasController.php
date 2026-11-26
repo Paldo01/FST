@@ -86,7 +86,15 @@ class FasilitasController extends Controller
         $alat = $query->orderBy('id', 'asc')->paginate(20);
         $kategoriList = KategoriFasilitas::where('jenis', 'peralatan')->orderBy('nama_kategori')->get();
 
-        return view('admin.alat.index', compact('alat', 'kategoriList'));
+        $dipinjamCounts = \App\Models\Peminjaman::where('status_pengajuan', 'disetujui')
+            ->whereDate('tanggal_mulai', '<=', now())
+            ->whereDate('tanggal_selesai', '>=', now())
+            ->selectRaw('fasilitas_id, COUNT(*) as total')
+            ->groupBy('fasilitas_id')
+            ->pluck('total', 'fasilitas_id')
+            ->toArray();
+
+        return view('admin.alat.index', compact('alat', 'kategoriList', 'dipinjamCounts'));
     }
 
     public function create()

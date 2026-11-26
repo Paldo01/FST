@@ -130,7 +130,15 @@
                                 <span class="text-gray-500 font-medium w-24 shrink-0">Waktu</span>
                                 <span class="text-gray-400 font-medium">:</span>
                                 <span class="font-medium text-gray-800">
-                                    {{ $p->tanggal_mulai ? $p->tanggal_mulai->format('H.i') : '' }} - {{ $p->tanggal_selesai ? $p->tanggal_selesai->format('H.i') : '' }}
+                                    @php
+                                        $isAlatBelumKembali = ($p->fasilitas?->kategori?->jenis === 'peralatan') && !$isSudahDikembalikan;
+                                        $jamSelesaiTampil = $isAlatBelumKembali
+                                            ? 'Belum Kembali'
+                                            : ($p->pengembalian && $p->pengembalian->tanggal_pengembalian
+                                                ? $p->pengembalian->tanggal_pengembalian->format('H.i')
+                                                : ($p->tanggal_selesai ? $p->tanggal_selesai->format('H.i') : ''));
+                                    @endphp
+                                    {{ $p->tanggal_mulai ? $p->tanggal_mulai->format('H.i') : '' }} - {{ $jamSelesaiTampil }}
                                 </span>
                             </div>
                         </div>

@@ -149,7 +149,15 @@
 
                             <!-- Waktu (Format: 08.00 - 12.00 Sesuai Mockup) -->
                             <td class="py-3.5 px-5 text-gray-700 font-medium border-r border-gray-200 whitespace-nowrap">
-                                {{ $p->tanggal_mulai ? $p->tanggal_mulai->format('H.i') : '' }} - {{ $p->tanggal_selesai ? $p->tanggal_selesai->format('H.i') : '' }}
+                                @php
+                                    $isAlatAktif = ($p->fasilitas?->kategori?->jenis === 'peralatan') && $p->status_pengajuan === 'disetujui';
+                                    $jamAkhir = $isAlatAktif
+                                        ? 'Belum Kembali'
+                                        : ($p->pengembalian && $p->pengembalian->tanggal_pengembalian
+                                            ? $p->pengembalian->tanggal_pengembalian->format('H.i')
+                                            : ($p->tanggal_selesai ? $p->tanggal_selesai->format('H.i') : ''));
+                                @endphp
+                                {{ $p->tanggal_mulai ? $p->tanggal_mulai->format('H.i') : '' }} - {{ $jamAkhir }}
                             </td>
 
                             <!-- Keperluan -->

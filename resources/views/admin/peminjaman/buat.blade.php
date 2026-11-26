@@ -111,7 +111,14 @@
                                 <div>
                                     <!-- Header Kartu: Gambar Mini & Badge Status -->
                                     <div class="h-28 w-full relative overflow-hidden rounded-xl bg-gray-50 flex items-center justify-center p-2 mb-3 border border-gray-100">
-                                        <img :src="item.gambar" :alt="item.nama" class="w-full h-full object-contain group-hover:scale-105 transition-transform">
+                                        <template x-if="item.gambar">
+                                            <img :src="item.gambar" :alt="item.nama" class="w-full h-full object-contain group-hover:scale-105 transition-transform">
+                                        </template>
+                                        <template x-if="!item.gambar">
+                                            <div class="w-14 h-14 rounded-2xl bg-red-50/80 border border-red-100 text-marun-800 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                                <i :data-lucide="item.iconName" class="w-7 h-7"></i>
+                                            </div>
+                                        </template>
                                         
                                         <!-- Radio Checkmark Indicator -->
                                         <div class="absolute top-2 left-2 z-10">
@@ -132,7 +139,7 @@
                                             <template x-if="!item.isBorrowed && item.status === 'tersedia'">
                                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                    <span>Tersedia</span>
+                                                    <span x-text="item.statusBadge"></span>
                                                 </span>
                                             </template>
                                             <template x-if="!item.isBorrowed && item.status !== 'tersedia'">
@@ -380,6 +387,9 @@
                     $jumlahDetail = $sedangDipinjam > 0 && $f->status === 'tersedia'
                         ? $f->jumlah_formatted . ' (' . $sisaTersedia . ' sisa)'
                         : $f->jumlah_formatted;
+                    $statusBadge = ($sedangDipinjam > 0 && $f->status === 'tersedia')
+                        ? 'Tersedia (' . $sisaTersedia . '/' . $totalUnit . ')'
+                        : 'Tersedia';
                     
                     $imgUrl = null;
                     if ($f->gambar && file_exists(public_path($f->gambar))) {
@@ -394,9 +404,27 @@
                             $imgUrl = asset('images/sound-system.jpg');
                         } elseif (str_contains($namaLower, 'mikrofon') || str_contains($namaLower, 'mic')) {
                             $imgUrl = asset('images/mikrofon.jpg');
-                        } else {
-                            $imgUrl = asset('images/infocus.jpg');
                         }
+                    }
+
+                    $namaLowerIcon = strtolower($f->nama_fasilitas);
+                    $iconName = 'wrench';
+                    if (str_contains($namaLowerIcon, 'laptop')) {
+                        $iconName = 'laptop';
+                    } elseif (str_contains($namaLowerIcon, 'kamera') || str_contains($namaLowerIcon, 'camera')) {
+                        $iconName = 'camera';
+                    } elseif (str_contains($namaLowerIcon, 'hdmi') || str_contains($namaLowerIcon, 'konverter')) {
+                        $iconName = 'cable';
+                    } elseif (str_contains($namaLowerIcon, 'rol') || str_contains($namaLowerIcon, 'kabel')) {
+                        $iconName = 'plug';
+                    } elseif (str_contains($namaLowerIcon, 'presenter') || str_contains($namaLowerIcon, 'pointer')) {
+                        $iconName = 'presentation';
+                    } elseif (str_contains($namaLowerIcon, 'infocus') || str_contains($namaLowerIcon, 'proyektor')) {
+                        $iconName = 'projector';
+                    } elseif (str_contains($namaLowerIcon, 'sound') || str_contains($namaLowerIcon, 'speaker')) {
+                        $iconName = 'speaker';
+                    } elseif (str_contains($namaLowerIcon, 'mikrofon') || str_contains($namaLowerIcon, 'mic')) {
+                        $iconName = 'mic';
                     }
 
                     $kategoriStr = $f->kategori ? $f->kategori->nama_kategori : 'Peralatan';
@@ -409,9 +437,11 @@
                     kategori: '{{ addslashes($kategoriStr) }}',
                     kondisi: '{{ addslashes($kondisiStr) }}',
                     jumlahDetail: '{{ addslashes($jumlahDetail) }}',
+                    statusBadge: '{{ addslashes($statusBadge) }}',
                     status: '{{ addslashes($f->status) }}',
                     isBorrowed: {{ $isBorrowed ? 'true' : 'false' }},
-                    gambar: '{{ $imgUrl }}',
+                    gambar: '{{ $imgUrl ?? '' }}',
+                    iconName: '{{ $iconName }}',
                     searchStr: '{{ addslashes(strtolower($f->nama_fasilitas . ' ' . $f->kode_fasilitas . ' ' . $kategoriStr)) }}'
                 },
             @endforeach

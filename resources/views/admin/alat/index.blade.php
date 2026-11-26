@@ -95,8 +95,19 @@
                             <td class="py-3.5 px-5 font-bold text-gray-900 border-r border-gray-200 whitespace-nowrap">
                                 <div class="flex items-center gap-3">
                                     <div class="w-10 h-10 rounded-lg bg-gray-50 border border-gray-200/80 flex items-center justify-center overflow-hidden shrink-0 p-1">
-                                        @if($a->gambar)
-                                            <img src="{{ Storage::url($a->gambar) }}" alt="{{ $a->nama_fasilitas }}" class="w-full h-full object-contain">
+                                        @php
+                                            $thumbUrl = null;
+                                            if ($a->gambar && file_exists(public_path($a->gambar))) {
+                                                $thumbUrl = asset($a->gambar);
+                                            } elseif ($a->gambar && file_exists(public_path('storage/' . $a->gambar))) {
+                                                $thumbUrl = asset('storage/' . $a->gambar);
+                                            }
+                                            $totalUnit = $a->total_unit;
+                                            $sedangDipinjam = $dipinjamCounts[$a->id] ?? 0;
+                                            $sisaTersedia = max(0, $totalUnit - $sedangDipinjam);
+                                        @endphp
+                                        @if($thumbUrl)
+                                            <img src="{{ $thumbUrl }}" alt="{{ $a->nama_fasilitas }}" class="w-full h-full object-contain">
                                         @else
                                             @php
                                                 $namaLower = strtolower($a->nama_fasilitas);
@@ -129,7 +140,10 @@
 
                             <!-- Jumlah -->
                             <td class="py-3.5 px-5 font-medium text-gray-700 border-r border-gray-200 whitespace-nowrap">
-                                {{ $a->jumlah_formatted }}
+                                <span>{{ $a->jumlah_formatted }}</span>
+                                @if($sedangDipinjam > 0 && $a->status === 'tersedia')
+                                    <span class="block text-[11px] font-semibold text-emerald-700">({{ $sisaTersedia }} tersedia)</span>
+                                @endif
                             </td>
 
                             <!-- Kondisi -->
@@ -139,9 +153,14 @@
 
                             <!-- Status (Badge Sesuai Mockup) -->
                             <td class="py-3.5 px-5 border-r border-gray-200 whitespace-nowrap">
-                                @if($a->status === 'tersedia')
+                                @if($sisaTersedia === 0)
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Digunakan
+                                    </span>
+                                @elseif($a->status === 'tersedia')
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Tersedia
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                        {{ $sedangDipinjam > 0 ? 'Tersedia (' . $sisaTersedia . '/' . $totalUnit . ')' : 'Tersedia' }}
                                     </span>
                                 @elseif($a->status === 'dipinjam')
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
