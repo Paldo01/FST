@@ -222,11 +222,11 @@
                     <span>Dashboard</span>
                 </a>
 
-                <!-- 2. Kelola Admin -->
+                <!-- 2. Kelola Pengguna -->
                 <a href="{{ route('super_admin.pengguna.index') }}" 
                    class="flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all {{ $isKelolaAdmin ? 'bg-[#801414] text-white shadow-sm' : 'bg-white text-gray-800 border border-gray-200/70 hover:border-gray-300 hover:bg-gray-50/80 shadow-2xs' }}">
                     <i data-lucide="users" class="w-5 h-5 shrink-0 {{ $isKelolaAdmin ? 'text-white' : 'text-gray-700' }}"></i>
-                    <span>Kelola Admin</span>
+                    <span>Kelola Pengguna</span>
                 </a>
 
                 <!-- 3. Laporan & Statistik -->

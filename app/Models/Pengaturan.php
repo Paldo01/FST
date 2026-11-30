@@ -38,13 +38,10 @@ class Pengaturan extends Model
     public static function logoUrl(): string
     {
         $logoPath = static::get('logo');
-        if ($logoPath && Storage::disk('public')->exists($logoPath)) {
-            try {
-                $version = Storage::disk('public')->lastModified($logoPath);
-                return Storage::url($logoPath) . '?v=' . $version;
-            } catch (\Exception $e) {
-                return Storage::url($logoPath);
-            }
+        if ($logoPath) {
+            $fullPath = storage_path('app/public/' . ltrim($logoPath, '/\\'));
+            $version = file_exists($fullPath) ? filemtime($fullPath) : time();
+            return url('storage/' . ltrim($logoPath, '/\\')) . '?v=' . $version;
         }
         return asset('images/logo-fst.png');
     }
@@ -55,13 +52,10 @@ class Pengaturan extends Model
     public static function faviconUrl(): string
     {
         $faviconPath = static::get('favicon');
-        if ($faviconPath && Storage::disk('public')->exists($faviconPath)) {
-            try {
-                $version = Storage::disk('public')->lastModified($faviconPath);
-                return Storage::url($faviconPath) . '?v=' . $version;
-            } catch (\Exception $e) {
-                return Storage::url($faviconPath);
-            }
+        if ($faviconPath) {
+            $fullPath = storage_path('app/public/' . ltrim($faviconPath, '/\\'));
+            $version = file_exists($fullPath) ? filemtime($fullPath) : time();
+            return url('storage/' . ltrim($faviconPath, '/\\')) . '?v=' . $version;
         }
         return static::logoUrl();
     }

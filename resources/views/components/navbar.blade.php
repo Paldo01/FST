@@ -28,25 +28,19 @@
                 <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
                     <p class="font-bold text-sm text-gray-900">Notifikasi</p>
                     @if ($jumlahNotifikasi > 0)
-                        <form method="POST" action="{{ route('notifikasi.baca_semua') }}">
-                            @csrf
-                            <button type="submit" class="text-xs font-semibold text-[#801414] hover:underline cursor-pointer">Hapus semua</button>
-                        </form>
+                        <a href="{{ route('notifikasi.baca_semua') }}" class="text-xs font-semibold text-[#801414] hover:underline cursor-pointer">Hapus semua</a>
                     @endif
                 </div>
 
                 @forelse ($notifikasiTerbaru as $notifikasi)
-                    <form method="POST" action="{{ route('notifikasi.baca', $notifikasi->id) }}">
-                        @csrf
-                        <button type="submit" class="w-full text-left px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer group">
-                            <div class="flex items-start justify-between gap-2">
-                                <span class="block text-sm font-semibold text-gray-900 group-hover:text-[#801414] transition-colors">{{ $notifikasi->data['title'] ?? 'Notifikasi baru' }}</span>
-                                <span class="text-[10px] text-gray-400 group-hover:text-[#801414] shrink-0 font-medium">Buka →</span>
-                            </div>
-                            <span class="block mt-1 text-xs text-gray-600">{{ $notifikasi->data['message'] ?? '' }}</span>
-                            <span class="block mt-1.5 text-[11px] text-gray-400">{{ $notifikasi->created_at->diffForHumans() }}</span>
-                        </button>
-                    </form>
+                    <a href="{{ route('notifikasi.baca', $notifikasi->id) }}" class="block w-full text-left px-4 py-3 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer group">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="block text-sm font-semibold text-gray-900 group-hover:text-[#801414] transition-colors">{{ $notifikasi->data['title'] ?? 'Notifikasi baru' }}</span>
+                            <span class="text-[10px] text-gray-400 group-hover:text-[#801414] shrink-0 font-medium">Buka →</span>
+                        </div>
+                        <span class="block mt-1 text-xs text-gray-600">{{ $notifikasi->data['message'] ?? '' }}</span>
+                        <span class="block mt-1.5 text-[11px] text-gray-400">{{ $notifikasi->created_at->diffForHumans() }}</span>
+                    </a>
                 @empty
                     <p class="px-4 py-6 text-sm text-center text-gray-500">Belum ada notifikasi.</p>
                 @endforelse

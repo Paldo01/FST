@@ -52,6 +52,18 @@ class Peminjaman extends Model
     }
 
     /**
+     * Dapatkan URL berkas persyaratan (kompatibel penuh dengan shared hosting tanpa symlink)
+     */
+    public function getBerkasUrlAttribute(): ?string
+    {
+        if (empty($this->berkas_persyaratan)) {
+            return null;
+        }
+
+        return route('berkas.serve', ['path' => $this->berkas_persyaratan], false);
+    }
+
+    /**
      * Dapatkan detail reputasi dan prioritas dari pemohon peminjaman ini.
      */
     public function getReputasiPemohonAttribute(): array

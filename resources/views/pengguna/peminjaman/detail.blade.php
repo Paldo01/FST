@@ -45,7 +45,7 @@
                 @if($peminjaman->berkas_persyaratan)
                     <div class="col-span-2 border-t border-gray-100 pt-4 mt-2">
                         <p class="text-sm text-gray-500 mb-2">Berkas Pendukung</p>
-                        <a href="{{ Storage::url($peminjaman->berkas_persyaratan) }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors text-sm font-medium">
+                        <a href="{{ $peminjaman->berkas_url ?? Storage::url($peminjaman->berkas_persyaratan) }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors text-sm font-medium">
                             <i data-lucide="file-text" class="w-4 h-4"></i> Lihat Dokumen PDF
                         </a>
                     </div>

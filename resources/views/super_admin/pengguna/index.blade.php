@@ -7,15 +7,16 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="space-y-1">
             <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
-                Kelola Admin
+                Kelola Pengguna
             </h1>
             <p class="text-xs sm:text-sm text-gray-500 font-medium">
-                Kelola data admin sistem peminjaman fasilitas FST
+                Kelola data akun admin, dosen, dan mahasiswa sistem SIMORA FST
             </p>
         </div>
 
-        <!-- Tombol Tambah Admin (Sesuai Mockup) -->
+        <!-- Tombol Tambah Admin (Hanya tampil pada Tab Admin FST) -->
         <button type="button" 
+                x-show="activeTab === 'admin'"
                 @click="openAddModal()"
                 class="inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 bg-[#801414] hover:bg-[#681010] active:scale-[0.98] text-white text-xs sm:text-sm font-bold rounded-2xl shadow-sm hover:shadow-md transition-all shrink-0 cursor-pointer">
             <i data-lucide="plus" class="w-4 h-4 sm:w-5 sm:h-5"></i>
@@ -218,12 +219,22 @@
                         <p class="font-bold text-gray-900 text-sm">{{ $dosen->nama_lengkap }}</p>
                         <p class="text-xs text-gray-500">{{ $dosen->email }} • NIP: {{ $dosen->nomor_identitas }}</p>
                     </div>
-                    <form method="POST" action="{{ route('super_admin.pengguna.setujui', $dosen->id) }}">
-                        @csrf
-                        <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors">
-                            Setujui Akun
-                        </button>
-                    </form>
+                    <div class="flex items-center gap-2">
+                        <form method="POST" action="{{ route('super_admin.pengguna.setujui', $dosen->id) }}">
+                            @csrf
+                            <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                Setujui
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('super_admin.pengguna.tolak', $dosen->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menolak pendaftaran dosen {{ $dosen->nama_lengkap }}? Akun akan dihapus dari sistem.')">
+                            @csrf
+                            <button type="submit" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                Tolak
+                            </button>
+                        </form>
+                    </div>
                 </div>
                 @endforeach
             </div>
@@ -232,38 +243,94 @@
 
         <!-- Daftar Mahasiswa & Dosen Terdaftar -->
         <div class="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 shadow-2xs p-5 sm:p-6">
-            <h2 class="text-lg font-black text-gray-900 mb-4">Pengguna Terdaftar (Mahasiswa & Dosen)</h2>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <h2 class="text-lg font-black text-gray-900">Pengguna Terdaftar (Mahasiswa & Dosen)</h2>
+                <span class="text-xs text-gray-500 font-medium">Total: {{ $mahasiswaList->total() + $dosenList->total() }} Pengguna</span>
+            </div>
             <div class="overflow-x-auto rounded-xl border border-gray-100">
                 <table class="w-full text-xs sm:text-sm text-left">
                     <thead class="text-xs font-bold text-gray-700 uppercase bg-gray-50 border-b border-gray-100">
                         <tr>
-                            <th class="px-4 py-3">Nama</th>
-                            <th class="px-4 py-3">Email</th>
-                            <th class="px-4 py-3">NIM / NIP</th>
-                            <th class="px-4 py-3">Jenis</th>
-                            <th class="px-4 py-3 text-center">Status</th>
+                            <th class="px-4 py-3.5">Nama</th>
+                            <th class="px-4 py-3.5">Email</th>
+                            <th class="px-4 py-3.5">NIM / NIP</th>
+                            <th class="px-4 py-3.5">Jenis</th>
+                            <th class="px-4 py-3.5 text-center">Status</th>
+                            <th class="px-4 py-3.5 text-center w-28">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach($mahasiswaList as $m)
-                        <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-3 font-medium text-gray-900">{{ $m->nama_lengkap }}</td>
-                            <td class="px-4 py-3 text-gray-600">{{ $m->email }}</td>
-                            <td class="px-4 py-3 text-gray-600">{{ $m->nomor_identitas }}</td>
-                            <td class="px-4 py-3 text-gray-600 capitalize">Mahasiswa</td>
-                            <td class="px-4 py-3 text-center">
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">Aktif</span>
+                        <tr class="hover:bg-gray-50/80 transition-colors">
+                            <td class="px-4 py-3.5 font-medium text-gray-900">{{ $m->nama_lengkap }}</td>
+                            <td class="px-4 py-3.5 text-gray-600">{{ $m->email }}</td>
+                            <td class="px-4 py-3.5 text-gray-600">{{ $m->nomor_identitas }}</td>
+                            <td class="px-4 py-3.5 text-gray-600 capitalize">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700">Mahasiswa</span>
+                            </td>
+                            <td class="px-4 py-3.5 text-center">
+                                @if($m->status_akun === 'aktif')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#DCFCE7] text-[#16A34A]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]"></span> Aktif
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEE2E2] text-[#DC2626]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span> Nonaktif
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3.5 text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button type="button" 
+                                            @click.stop="openEditModal({{ json_encode($m) }})" 
+                                            class="p-2 rounded-lg bg-[#DBEAFE] text-[#2563EB] hover:bg-blue-200 transition-colors cursor-pointer" 
+                                            title="Edit Pengguna">
+                                        <i data-lucide="file-edit" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" 
+                                            @click.stop="openDeleteModal({{ json_encode($m) }})" 
+                                            class="p-2 rounded-lg bg-[#FEE2E2] text-[#EF4444] hover:bg-red-200 transition-colors cursor-pointer" 
+                                            title="Hapus Pengguna">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         @endforeach
                         @foreach($dosenList as $d)
-                        <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-3 font-medium text-gray-900">{{ $d->nama_lengkap }}</td>
-                            <td class="px-4 py-3 text-gray-600">{{ $d->email }}</td>
-                            <td class="px-4 py-3 text-gray-600">{{ $d->nomor_identitas }}</td>
-                            <td class="px-4 py-3 text-gray-600 capitalize">Dosen</td>
-                            <td class="px-4 py-3 text-center">
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">Aktif</span>
+                        <tr class="hover:bg-gray-50/80 transition-colors">
+                            <td class="px-4 py-3.5 font-medium text-gray-900">{{ $d->nama_lengkap }}</td>
+                            <td class="px-4 py-3.5 text-gray-600">{{ $d->email }}</td>
+                            <td class="px-4 py-3.5 text-gray-600">{{ $d->nomor_identitas }}</td>
+                            <td class="px-4 py-3.5 text-gray-600 capitalize">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-50 text-purple-700">Dosen</span>
+                            </td>
+                            <td class="px-4 py-3.5 text-center">
+                                @if($d->status_akun === 'aktif')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#DCFCE7] text-[#16A34A]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]"></span> Aktif
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEE2E2] text-[#DC2626]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span> Nonaktif
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3.5 text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button type="button" 
+                                            @click.stop="openEditModal({{ json_encode($d) }})" 
+                                            class="p-2 rounded-lg bg-[#DBEAFE] text-[#2563EB] hover:bg-blue-200 transition-colors cursor-pointer" 
+                                            title="Edit Pengguna">
+                                        <i data-lucide="file-edit" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" 
+                                            @click.stop="openDeleteModal({{ json_encode($d) }})" 
+                                            class="p-2 rounded-lg bg-[#FEE2E2] text-[#EF4444] hover:bg-red-200 transition-colors cursor-pointer" 
+                                            title="Hapus Pengguna">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         @endforeach
@@ -389,8 +456,8 @@
                             <i data-lucide="file-edit" class="w-5 h-5 text-[#2563EB]"></i>
                         </div>
                         <div>
-                            <h3 class="text-lg font-black text-gray-900">Edit Data Admin</h3>
-                            <p class="text-xs text-gray-500 font-medium">Perbarui profil dan status admin</p>
+                            <h3 class="text-lg font-black text-gray-900">Edit Data Pengguna</h3>
+                            <p class="text-xs text-gray-500 font-medium">Perbarui profil dan status akun</p>
                         </div>
                     </div>
                     <button type="button" @click="showEditModal = false" class="p-2 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-100 transition-colors">
@@ -448,7 +515,7 @@
                         </button>
                         <button type="submit" class="px-5 py-2.5 bg-[#801414] hover:bg-[#681010] text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm hover:shadow transition-all flex items-center gap-2">
                             <i data-lucide="check" class="w-4 h-4"></i>
-                            <span>Perbarui Admin</span>
+                            <span>Simpan Perubahan</span>
                         </button>
                     </div>
                 </form>
@@ -479,9 +546,9 @@
                     <i data-lucide="trash-2" class="w-7 h-7"></i>
                 </div>
 
-                <h3 class="text-lg font-black text-gray-900 mb-1">Hapus Akun Admin?</h3>
+                <h3 class="text-lg font-black text-gray-900 mb-1">Hapus Akun Pengguna?</h3>
                 <p class="text-xs sm:text-sm text-gray-500 mb-6">
-                    Apakah Anda yakin ingin menghapus admin <span class="font-bold text-gray-900" x-text="deleteAdminData.nama_lengkap"></span>? Tindakan ini tidak dapat dibatalkan.
+                    Apakah Anda yakin ingin menghapus akun <span class="font-bold text-gray-900" x-text="deleteAdminData.nama_lengkap"></span>? Tindakan ini tidak dapat dibatalkan.
                 </p>
 
                 <form :action="'{{ url('super-admin/pengguna') }}/' + deleteAdminData.id" method="POST" class="flex items-center justify-center gap-3">
@@ -503,7 +570,7 @@
 <script>
 function kelolaAdminHandler(initialAdmin) {
     return {
-        activeTab: 'admin',
+        activeTab: '{{ request('tab', 'admin') }}',
         selectedAdmin: initialAdmin,
         showAddModal: false,
         showEditModal: false,
