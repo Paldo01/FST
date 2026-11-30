@@ -177,7 +177,7 @@
             @enderror
             <div x-show="jenis === 'dosen'" x-transition class="mt-2.5">
                 <span class="inline-block text-[11px] text-amber-800 bg-amber-50 border border-amber-200/70 px-3 py-1 rounded-full font-medium">
-                    *Akun Dosen akan diverifikasi oleh Admin sebelum dapat digunakan.
+                    *Akun Dosen akan diverifikasi oleh Operator sebelum dapat digunakan.
                 </span>
             </div>
         </div>

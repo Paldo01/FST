@@ -294,3 +294,5 @@ Dokumen laporan pengujian format Microsoft Word (`.docx`) siap cetak telah terse
 Proyek SIMORA FST ini dikembangkan untuk keperluan akademik dan manajemen sarana Fakultas Sains dan Teknologi UIN Imam Bonjol Padang serta didistribusikan di bawah lisensi terbuka [MIT License](LICENSE).
 
 <!-- Branch Development SIMORA FST -->
+
+<!-- Feature: Manajemen Pengaturan Sistem SIMORA FST -->

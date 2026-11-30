@@ -65,7 +65,7 @@ class AuthController extends Controller
 
             if ($pengguna->status_akun === 'menunggu') {
                 return back()->withErrors([
-                    'email' => 'Akun Anda masih dalam tahap verifikasi oleh Admin.',
+                    'email' => 'Akun Anda masih dalam tahap verifikasi oleh Operator.',
                 ])->onlyInput('email');
             }
 
@@ -247,7 +247,7 @@ class AuthController extends Controller
                 }
 
                 return redirect()->route('masuk')
-                    ->with('pesan_sukses', 'Email Anda berhasil diverifikasi dan akun berhasil dibuat! Akun Dosen Anda saat ini sedang menunggu konfirmasi/persetujuan Admin sebelum dapat digunakan.');
+                    ->with('pesan_sukses', 'Email Anda berhasil diverifikasi dan akun berhasil dibuat! Akun Dosen Anda saat ini sedang menunggu konfirmasi/persetujuan Operator sebelum dapat digunakan.');
             }
 
             // Jika mahasiswa: langsung login otomatis
