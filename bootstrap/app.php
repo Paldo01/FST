@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'peran' => CekPeran::class,
         ]);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->validateCsrfTokens(except: [
+            'verifikasi-pendaftaran',
+            'verifikasi-pendaftaran/*',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

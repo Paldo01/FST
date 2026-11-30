@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\SendRegisterOtpMail;
 use App\Models\LogAktivitas;
 use App\Models\Pengguna;
+use App\Notifications\SystemNotification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -190,47 +191,74 @@ class AuthController extends Controller
             return back()->with('pesan_error', 'Kode OTP telah kedaluwarsa (lebih dari 5 menit). Silakan klik Kirim Ulang Kode OTP.');
         }
 
-        // Pastikan email atau nomor identitas belum terdaftar di DB saat proses berlangsung
-        if (Pengguna::where('email', $pending['email'])->exists()) {
+        try {
+            // Pastikan email atau nomor identitas belum terdaftar di DB saat proses berlangsung
+            if (Pengguna::where('email', $pending['email'])->exists()) {
+                session()->forget(['pending_registration', 'register_email', 'register_otp_sent_at']);
+                return redirect()->route('masuk')->with('pesan_error', 'Email ini sudah terdaftar. Silakan langsung masuk.');
+            }
+
+            if (Pengguna::where('nomor_identitas', $pending['nomor_identitas'])->exists()) {
+                session()->forget(['pending_registration', 'register_email', 'register_otp_sent_at']);
+                return redirect()->route('daftar')->with('pesan_error', 'NIM/NIP ini sudah terdaftar.');
+            }
+
+            $dataPengguna = [
+                'nama_lengkap'      => $pending['nama_lengkap'],
+                'email'             => $pending['email'],
+                'nomor_identitas'   => $pending['nomor_identitas'],
+                'nomor_telepon'     => $pending['nomor_telepon'],
+                'kata_sandi'        => $pending['kata_sandi'],
+                'peran'             => 'pengguna',
+                'jenis_pengguna'    => $pending['jenis_pengguna'],
+                'status_akun'       => $pending['status_akun'],
+            ];
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('pengguna', 'email_verified_at')) {
+                $dataPengguna['email_verified_at'] = now();
+            }
+
+            // BARU SIMPAN KE DATABASE SETELAH OTP TERBUKTI BENAR
+            $pengguna = Pengguna::create($dataPengguna);
+
+            // Hapus token dan sesi registrasi
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
             session()->forget(['pending_registration', 'register_email', 'register_otp_sent_at']);
-            return redirect()->route('masuk')->with('pesan_error', 'Email ini sudah terdaftar. Silakan langsung masuk.');
+
+            try {
+                LogAktivitas::catat('registrasi', 'Pengguna baru berhasil mendaftar dan memverifikasi email: ' . $pengguna->email, $pengguna->id);
+            } catch (\Throwable $e) {}
+
+            // Jika dosen: menunggu persetujuan admin dan kirim notifikasi lonceng ke Super Admin
+            if ($pengguna->status_akun === 'menunggu') {
+                if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+                    try {
+                        $notifikasi = new SystemNotification(
+                            'Pendaftaran Dosen Baru',
+                            $pengguna->nama_lengkap . ' (NIP: ' . ($pengguna->nomor_identitas ?? '-') . ') telah mendaftar dan menunggu persetujuan akun.',
+                            route('super_admin.pengguna.index', ['tab' => 'pengguna_lain'], absolute: false)
+                        );
+                        Pengguna::where('peran', 'super_admin')->get()->each(function ($admin) use ($notifikasi) {
+                            $admin->notify($notifikasi);
+                        });
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi pendaftaran dosen: ' . $e->getMessage());
+                    }
+                }
+
+                return redirect()->route('masuk')
+                    ->with('pesan_sukses', 'Email Anda berhasil diverifikasi dan akun berhasil dibuat! Akun Dosen Anda saat ini sedang menunggu konfirmasi/persetujuan Admin sebelum dapat digunakan.');
+            }
+
+            // Jika mahasiswa: langsung login otomatis
+            Auth::login($pengguna);
+
+            return redirect()->route('dashboard')
+                ->with('pesan_sukses', 'Selamat datang, ' . $pengguna->nama_lengkap . '! Akun Anda telah aktif.');
+
+        } catch (\Throwable $e) {
+            return back()->with('pesan_error', 'Gagal memproses pendaftaran: ' . $e->getMessage());
         }
-
-        if (Pengguna::where('nomor_identitas', $pending['nomor_identitas'])->exists()) {
-            session()->forget(['pending_registration', 'register_email', 'register_otp_sent_at']);
-            return redirect()->route('daftar')->with('pesan_error', 'NIM/NIP ini sudah terdaftar.');
-        }
-
-        // BARU SIMPAN KE DATABASE SETELAH OTP TERBUKTI BENAR
-        $pengguna = Pengguna::create([
-            'nama_lengkap'      => $pending['nama_lengkap'],
-            'email'             => $pending['email'],
-            'email_verified_at' => now(), // Langsung terverifikasi
-            'nomor_identitas'   => $pending['nomor_identitas'],
-            'nomor_telepon'     => $pending['nomor_telepon'],
-            'kata_sandi'        => $pending['kata_sandi'],
-            'peran'             => 'pengguna',
-            'jenis_pengguna'    => $pending['jenis_pengguna'],
-            'status_akun'       => $pending['status_akun'],
-        ]);
-
-        // Hapus token dan sesi registrasi
-        DB::table('password_reset_tokens')->where('email', $email)->delete();
-        session()->forget(['pending_registration', 'register_email', 'register_otp_sent_at']);
-
-        LogAktivitas::catat('registrasi', 'Pengguna baru berhasil mendaftar dan memverifikasi email: ' . $pengguna->email);
-
-        // Jika dosen: menunggu persetujuan admin
-        if ($pengguna->status_akun === 'menunggu') {
-            return redirect()->route('masuk')
-                ->with('pesan_sukses', 'Email Anda berhasil diverifikasi dan akun berhasil dibuat! Akun Dosen Anda saat ini sedang menunggu konfirmasi/persetujuan Admin sebelum dapat digunakan.');
-        }
-
-        // Jika mahasiswa: langsung login otomatis
-        Auth::login($pengguna);
-
-        return redirect()->route('dashboard')
-            ->with('pesan_sukses', 'Selamat datang, ' . $pengguna->nama_lengkap . '! Akun Anda telah aktif.');
     }
 
     public function kirimUlangOtpPendaftaran(Request $request)

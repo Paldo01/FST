@@ -113,9 +113,10 @@ class PenggunaController extends Controller
 
         $pengguna->update($validated);
 
-        LogAktivitas::catat('ubah_admin', 'Mengubah data admin: ' . $pengguna->email);
+        $peranLabel = ucfirst($pengguna->peran === 'pengguna' ? ($pengguna->jenis_pengguna ?? 'pengguna') : $pengguna->peran);
+        LogAktivitas::catat('ubah_pengguna', 'Mengubah data ' . $peranLabel . ': ' . $pengguna->email);
 
-        return back()->with('pesan_sukses', 'Data admin berhasil diperbarui!');
+        return back()->with('pesan_sukses', 'Data ' . $peranLabel . ' berhasil diperbarui!');
     }
 
     public function setujui($id)
@@ -128,6 +129,19 @@ class PenggunaController extends Controller
         return back()->with('pesan_sukses', 'Akun dosen berhasil disetujui.');
     }
 
+    public function tolak($id)
+    {
+        $pengguna = Pengguna::findOrFail($id);
+        $email = $pengguna->email;
+        $nama = $pengguna->nama_lengkap;
+
+        LogAktivitas::catat('tolak_akun', 'Super Admin menolak akun dosen: ' . $email . ' (' . $nama . ')');
+
+        $pengguna->delete();
+
+        return back()->with('pesan_sukses', 'Akun dosen ' . $nama . ' berhasil ditolak dan dihapus dari sistem.');
+    }
+
     public function destroy(Pengguna $pengguna)
     {
         if ($pengguna->isSuperAdmin()) {
@@ -135,11 +149,12 @@ class PenggunaController extends Controller
         }
 
         $email = $pengguna->email;
+        $peranLabel = ucfirst($pengguna->peran === 'pengguna' ? ($pengguna->jenis_pengguna ?? 'pengguna') : $pengguna->peran);
         $pengguna->delete();
 
-        LogAktivitas::catat('hapus_admin', 'Menghapus admin: ' . $email);
+        LogAktivitas::catat('hapus_pengguna', 'Menghapus ' . $peranLabel . ': ' . $email);
 
-        return back()->with('pesan_sukses', 'Akun admin berhasil dihapus!');
+        return back()->with('pesan_sukses', 'Akun ' . $peranLabel . ' berhasil dihapus!');
     }
 
     /**

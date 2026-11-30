@@ -402,6 +402,69 @@ class PeminjamanController extends Controller
     }
 
     /**
+     * Serve berkas persyaratan PDF secara langsung via stream PHP
+     * Bekerja tanpa membutuhkan storage:link (kompatibel penuh dengan shared hosting InfinityFree)
+     */
+    public function serveBerkas(string $path)
+    {
+        return $this->serveStorageFile($path);
+    }
+
+    /**
+     * Serve semua file media publik (logo, foto fasilitas, pdf) langsung via PHP stream
+     * Memastikan gambar & logo selalu tampil di InfinityFree meskipun tanpa symlink `storage`
+     */
+    public function serveStorageFile(string $path)
+    {
+        // Cegah directory traversal
+        $cleanPath = ltrim(str_replace(['../', '..\\'], '', $path), '/\\');
+        
+        $mime = 'application/octet-stream';
+        $ext = strtolower(pathinfo($cleanPath, PATHINFO_EXTENSION));
+        $mimes = [
+            'png'  => 'image/png',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif'  => 'image/gif',
+            'svg'  => 'image/svg+xml',
+            'webp' => 'image/webp',
+            'ico'  => 'image/x-icon',
+            'pdf'  => 'application/pdf',
+        ];
+        if (isset($mimes[$ext])) {
+            $mime = $mimes[$ext];
+        }
+
+        // 1. Cek disk public via Storage facade
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->response($cleanPath, basename($cleanPath), [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="' . basename($cleanPath) . '"'
+            ]);
+        }
+
+        // 2. Cek path fisik storage_path('app/public/...')
+        $fullPath = storage_path('app/public/' . $cleanPath);
+        if (file_exists($fullPath)) {
+            return response()->file($fullPath, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="' . basename($cleanPath) . '"'
+            ]);
+        }
+
+        // 3. Fallback jika file ada di public/...
+        $publicPath = public_path($cleanPath);
+        if (file_exists($publicPath)) {
+            return response()->file($publicPath, [
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'inline; filename="' . basename($cleanPath) . '"'
+            ]);
+        }
+
+        abort(404, 'File tidak ditemukan.');
+    }
+
+    /**
      * API: Cek ketersediaan fasilitas pada rentang waktu tertentu.
      */
     public function cekKetersediaan(Request $request)
