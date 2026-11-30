@@ -12,3 +12,5 @@ export default function () {
   sleep(1);            // tunggu sebentar
 }
 
+
+// Konfigurasi pengujian beban selesai dioptimasi
